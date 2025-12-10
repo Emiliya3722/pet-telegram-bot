@@ -29,6 +29,7 @@ def name_handler(message):
 🥣 */feed* — покормить
 ❗ */heal* — полечить
 🎮 */play* — поиграть
+🎮 */game* — поиграть в КНБ
 🏃‍ */work* — поработать
 🛏️ */sleep* — поспать и восстановить силы
 😸 */cat* — увидеть случайную картинку твоего питомца
@@ -146,9 +147,52 @@ def lottery_handler(message):
     health -= abs(result)//2
     bot.send_message(message.chat.id, f'Вы выиграли {result} монет! Ваше здоровье уменьшилось на {abs(result)//2}.')
 
+
+@bot.message_handler(commands=['game'])
+def game_handler(message):
+  keyboard = telebot.types.InlineKeyboardMarkup()
+  keyboard.add(telebot.types.InlineKeyboardButton('✊', callback_data='rock'))
+  keyboard.add(telebot.types.InlineKeyboardButton('✌️', callback_data='scissors'))
+  keyboard.add(telebot.types.InlineKeyboardButton('✋', callback_data='paper'))
+
+  bot.send_message(message.chat.id, "Выберите жест для игры 'Камень-Ножницы-Бумага' на 10 монет:", reply_markup=keyboard)
+
+@bot.callback_query_handler(func=lambda call: True)
+def callback_handler(call):
+  global money, joy
+  choices = ['rock', 'scissors', 'paper']
+  bot_choice = random.choice(choices)
+  user_choice = call.data
+
+  if money < 10:
+    bot.answer_callback_query(call.id, "Недостаточно денег для игры!")
+    return
+
+  money -= 10
+
+  if user_choice == bot_choice:
+    result = "Ничья!"
+    money += 10
+  elif ((user_choice == 'rock' and bot_choice == 'scissors') or
+        (user_choice == 'scissors' and bot_choice == 'paper') or
+        (user_choice == 'paper' and bot_choice == 'rock')):
+    result = f"Вы выиграли 20 монет! 🎉"
+    money += 30
+    joy += 5
+  else:
+    result = f"Вы проиграли 😔"
+    joy -= 5
+
+  emoji = {'rock': '✊', 'scissors': '✌️', 'paper': '✋'}
+  bot.edit_message_text(
+    f"{emoji[user_choice]} vs {emoji[bot_choice]}\n{result}\n\nБаланс: {money} 💰",
+    call.message.chat.id,
+    call.message.message_id
+  )
+
 @bot.message_handler(content_types=['text'])
 def text_handler(message):
   bot.send_message(message.chat.id, 'Я не знаю такую команду, попробуйте снова')
-print('hello')
+
 
 bot.polling()
