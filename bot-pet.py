@@ -194,5 +194,5 @@ def callback_handler(call):
 def text_handler(message):
   bot.send_message(message.chat.id, 'Я не знаю такую команду, попробуйте снова')
 
-
+print('hello')
 bot.polling()
